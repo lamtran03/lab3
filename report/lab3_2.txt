@@ -1,0 +1,57 @@
+LAB 3_2 – Word Embeddings (Short Report)
+
+1. Giải thích các bước thực hiện
+- Chuẩn bị môi trường: cài đặt thư viện (gensim, pyspark) và dataset (c4 và Eng-EWT)
+- Task 1: Tải mô hình pre-trained (glove-wiki-gigaword-50), triển khai hàm lấy vector, tính cosine similarity và lấy từ tương tự nhất.
+- Task 2: Implement embedding câu bằng cách lấy trung bình các vector từ có trong câu (mean pooling).
+- Task 3: Huấn luyện Word2Vec bằng Gensim trên data Eng-EWT: viết class ConlluSentences để stream sentence, build_vocab() rồi train(...), lưu model vào results/word2vec_ewt.model.
+- Task 4: Huấn luyện Word2Vec bằng PySpark  trên file c4.json , tiền xử lý (lowercase, loại ký tự, split tokens), huấn luyện và xuất vectors bằng pickle (kết quả lưu vào results/spark_word2vec_vectors.pkl).
+- Task 5: Trực quan hóa embeddings: lấy một tập con vocab (500–1000 từ), giảm chiều bằng PCA (50 dims) rồi t-SNE (2 dims) và vẽ scatter; lưu ảnh trong results/embeddings_tsne.png và results/embeddings_pca.png.
+
+2. Hướng dẫn chạy code
+- Cài các thư viện cần thiết
+- Task 1–3 (gensim):
+  - Sửa lại filepath theo địa chỉ local
+  - Chạy lab4_embedding_training_demo
+  - Két quả: results/word2vec_ewt.model
+- Task 4 (Spark):
+  - Tạo file dữ liệu mẫu data/c4_sample.json (mỗi dòng JSON có trường "text") nếu không có dataset lớn.
+  - Chạy lab4_spark_word2vec_demo
+  - Kết quả: results/spark_word2vec_vectors.pkl
+- Task 5 (Visualization):
+  - Chạy lab4_visualize_embeddings
+  - Kết quả: results/embeddings_tsne.png và results/embeddings_pca.png
+- Ghi chú: Trên Windows, để tránh lỗi HADOOP_HOME/winutils khi dùng Spark, script đã được chỉnh để lưu vectors bằng pickle thay vì dùng API lưu của Spark.
+
+3. Phân tích kết quả (Quan trọng)
+- Mức tổng quát: Các embeddings pre-trained (GloVe) và mô hình tự huấn luyện đều thể hiện mối quan hệ ngữ nghĩa cơ bản (từ cùng chủ đề nằm gần nhau). Pre-trained có chất lượng tốt hơn do được huấn luyện trên corpora lớn.
+- Các phép đo: Cosine similarity giữa các cặp ví dụ (king–queen) thường cao (~0.7), trong khi (king–man) thấp hơn (~0.4–0.5).
+
+4. Nhận xét về độ tương đồng và các từ đồng nghĩa từ model pre-trained
+- Quan sát: Với glove-wiki-gigaword-50, từ "computer" thường trả về các từ như "software", "hardware", "pc", "technology", "device". Với "king" trả về "queen", "prince", "monarch".
+- Giải thích: Pre-trained embeddings học được ngữ cảnh từ tập lớn (Wikipedia + Gigaword), vì vậy từ đồng nghĩa/thuộc cùng chủ đề sẽ có vector gần nhau trong không gian.
+
+5. Phân tích biểu đồ trực quan hóa
+- Sự phân cụm: PCA tạo ra bố cục tổng quát và cho thấy các chủ đề lớn phân tách, t-SNE làm nổi bật cụm nhỏ hơn và ranh giới giữa các nhóm. Ví dụ, các từ liên quan công nghệ (computer, software, data) tụ thành một nhóm; các từ liên quan hoàng gia (king, queen, prince) thành nhóm khác.
+
+6. So sánh giữa model pre-trained và model tự huấn luyện
+- Pre-trained (GloVe):
+  - Ưu: Chất lượng cao do dữ liệu lớn, nhiều từ hiếm có vector tốt hơn.
+  - Nhược: Kích thước cố định, không phù hợp với ngôn ngữ/dữ liệu chuyên ngành nếu cần tinh chỉnh.
+- Model tự huấn luyện (Gensim, Spark):
+  - Ưu: Tùy chỉnh được cho domain cụ thể, có thể kiểm soát tham số (vector_size, window, min_count).
+  - Nhược: Cần dữ liệu lớn để đạt chất lượng tương đương; dễ bị OOV với từ hiếm trong corpus nhỏ.
+
+7. Khó khăn và giải pháp
+- Lỗi import module `src` khi chạy test script => thêm sys.path trong test script.
+- Lỗi Gensim: generator không thể lặp lại cho nhiều epoch => giải quyết bằng class re-iterable ConlluSentences hoặc build_vocab rồi train.
+- Spark trên Windows gặp lỗi HADOOP_HOME/winutils khi lưu model =>  lưu vectors bằng pickle thay vì dùng API save().
+- Phiên bản scikit-learn: tham số TSNE đổi `n_iter` => đổi sang `max_iter` nếu cần.
+- Tài nguyên: huấn luyện trên corpora lớn yêu cầu RAM/CPU; giảm workers, giảm vector_size hoặc dùng Spark cluster nếu cần.
+
+8. Trích dẫn tài liệu
+- Gensim documentation: https://radimrehurek.com/gensim/
+- Spark MLlib Word2Vec: https://spark.apache.org/docs/latest/ml-features#word2vec
+- Scikit-learn t-SNE: https://scikit-learn.org/
+- Universal Dependencies — English EWT: https://universaldependencies.org/treebanks/en_ewt/
+
